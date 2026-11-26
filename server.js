@@ -2,61 +2,97 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const express = require('express');
-const sqlite3 = require('sqlite3').verbose();
+const initSqlJs = require('sql.js');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const DATABASE_FILE = path.join(__dirname, 'fitqueue.db');
 const LEGACY_DATA_FILE = path.join(__dirname, 'data.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const db = new sqlite3.Database(DATABASE_FILE);
+let SQL;
+let db;
 let writeQueue = Promise.resolve();
+let transactionActive = false;
+let pendingDatabaseWrite = false;
 
 function run(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.run(sql, params, function onRun(error) {
-      if (error) {
-        reject(error);
-      } else {
-        resolve({ lastID: this.lastID, changes: this.changes });
-      }
-    });
-  });
+  if (params.length) {
+    db.run(sql, params);
+  } else {
+    db.run(sql);
+  }
+
+  const changes = db.getRowsModified();
+  if (/^(INSERT|UPDATE|DELETE|REPLACE)\b/i.test(sql.trim()) && changes > 0) {
+    if (transactionActive) {
+      pendingDatabaseWrite = true;
+    } else {
+      persistDatabase();
+    }
+  }
+
+  const lastIdResult = db.exec('SELECT last_insert_rowid() AS lastID');
+  return {
+    lastID: lastIdResult[0].values[0][0],
+    changes
+  };
 }
 
 function get(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.get(sql, params, (error, row) => {
-      if (error) {
-        reject(error);
-      } else {
-        resolve(row);
-      }
-    });
-  });
+  const statement = db.prepare(sql);
+  try {
+    if (params.length) {
+      statement.bind(params);
+    }
+    return statement.step() ? statement.getAsObject() : undefined;
+  } finally {
+    statement.free();
+  }
 }
 
 function all(sql, params = []) {
-  return new Promise((resolve, reject) => {
-    db.all(sql, params, (error, rows) => {
-      if (error) {
-        reject(error);
-      } else {
-        resolve(rows);
-      }
-    });
-  });
+  const statement = db.prepare(sql);
+  const rows = [];
+  try {
+    if (params.length) {
+      statement.bind(params);
+    }
+    while (statement.step()) {
+      rows.push(statement.getAsObject());
+    }
+    return rows;
+  } finally {
+    statement.free();
+  }
+}
+
+function persistDatabase() {
+  fs.writeFileSync(DATABASE_FILE, Buffer.from(db.export()));
 }
 
 function withTransaction(work) {
   const operation = writeQueue.then(async () => {
     await run('BEGIN IMMEDIATE');
+    transactionActive = true;
+    pendingDatabaseWrite = false;
     try {
       const result = await work();
       await run('COMMIT');
+      transactionActive = false;
+      if (pendingDatabaseWrite) {
+        pendingDatabaseWrite = false;
+        persistDatabase();
+      }
       return result;
     } catch (error) {
-      await run('ROLLBACK');
+      if (transactionActive) {
+        try {
+          await run('ROLLBACK');
+        } finally {
+          transactionActive = false;
+          pendingDatabaseWrite = false;
+        }
+      }
       throw error;
     }
   });
@@ -254,6 +290,14 @@ async function seedDefaultUsers() {
 }
 
 async function initializeDatabase() {
+  SQL = await initSqlJs();
+  const existingDatabase = fs.existsSync(DATABASE_FILE)
+    ? fs.readFileSync(DATABASE_FILE)
+    : null;
+  db = existingDatabase && existingDatabase.length
+    ? new SQL.Database(existingDatabase)
+    : new SQL.Database();
+
   await run('PRAGMA foreign_keys = ON');
   await run(`CREATE TABLE IF NOT EXISTS users (
     username TEXT PRIMARY KEY,
@@ -358,6 +402,8 @@ async function initializeDatabase() {
       console.warn('Legacy data.json was retained because fitqueue.db already contains data.');
     }
   }
+
+  persistDatabase();
 }
 
 function findProduct(products, id) {
@@ -752,7 +798,8 @@ async function startServer() {
 
 startServer().catch((error) => {
   console.error('Failed to initialize FitQueue SQLite database:', error);
-  db.close(() => {
-    process.exitCode = 1;
-  });
+  if (db) {
+    db.close();
+  }
+  process.exitCode = 1;
 });

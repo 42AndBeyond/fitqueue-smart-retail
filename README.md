@@ -40,7 +40,7 @@ FitQueue is a smart-retail demo for an Indian clothing store. Customers use prod
 | --- | --- |
 | Frontend | HTML5, CSS3, Vanilla JavaScript, Chart.js |
 | Backend | Node.js, Express.js REST API |
-| Database | SQLite (`fitqueue.db`) via `sqlite3` |
+| Database | SQLite (`fitqueue.db`) via `sql.js` (WebAssembly; no native Node addon) |
 | Deployment | Render |
 
 ## System Architecture & How It Works
@@ -66,7 +66,7 @@ The browser pages call the Express API with JSON requests. The server validates 
 
 ### Project Files
 
-- `server.js` — Serves the `public/` directory, handles the REST API, initializes the SQLite schema, and seeds default users and products when needed. It also imports legacy `data.json` records when starting with an empty database.
+- `server.js` — Serves the `public/` directory, handles the REST API, initializes the SQLite schema, and seeds default users and products when needed. It uses `sql.js` to load and export the SQLite file, and imports legacy `data.json` records when starting with an empty database.
 - `fitqueue.db` — Local SQLite database containing the `users`, `products`, `trial_requests`, and `orders` tables. The server creates it on startup if it does not exist.
 - `public/index.html` — Store portal login and quick-fill demo accounts.
 - `public/scan.html` — Customer product tag, stock and fit guide, trial-room request, mobile bag, and checkout experience.
@@ -108,7 +108,7 @@ The browser pages call the Express API with JSON requests. The server validates 
 
 5. Open **http://localhost:3000** in a browser. Stop the server with `Ctrl+C`.
 
-The server uses `process.env.PORT` when provided and otherwise listens on port `3000`. On first startup, it creates the SQLite tables and initializes missing demo users and sample products.
+The server uses `process.env.PORT` when provided and otherwise listens on port `3000`. On first startup, it creates the SQLite tables and initializes missing demo users and sample products. SQLite is provided by `sql.js`, avoiding a platform-specific native Node addon.
 
 ## Demo & Presentation Guide
 
@@ -142,4 +142,5 @@ For a hosted demo, use the Render URL in place of the local address.
 - Demo credentials are seeded for presentation. Passwords are stored as plain text, and role checks are performed in the frontend; the API does not provide production-grade authentication or authorization.
 - On Render's free tier, an idle service may sleep. The first request after sleep can take around **50 seconds** to wake up; actual times vary.
 - `fitqueue.db` is a local SQLite file. Free hosting filesystems may be ephemeral, so the database can be reset by a restart or redeploy. Use a persistent disk or a managed database for data that must survive deployments. Automatic database initialization recreates the schema and demo data when required.
+- `sql.js` keeps the SQLite database in memory and exports the updated database file after committed writes. This is suitable for the demo's small workload; a larger production service should use a managed database with multi-instance support.
 - If an empty database is started while a legacy `data.json` exists, the server can import that file. Keep backups before deploying or replacing database files.
