@@ -1,0 +1,98 @@
+{
+  "users": [
+    {
+      "username": "manager",
+      "password": "123",
+      "role": "manager",
+      "name": "Store Manager"
+    },
+    {
+      "username": "staff",
+      "password": "123",
+      "role": "staff",
+      "name": "Floor Staff"
+    }
+  ],
+  "products": [
+    {
+      "id": "P101",
+      "name": "Classic Oxford Cotton Shirt",
+      "category": "Shirt",
+      "section": "Men Floor - Rack A2",
+      "price": 1499,
+      "sizes": {
+        "S": 4,
+        "M": 6,
+        "L": 2,
+        "XL": 0
+      }
+    },
+    {
+      "id": "P102",
+      "name": "Slim Fit Stretch Jeans",
+      "category": "Jeans",
+      "section": "Men Floor - Rack B1",
+      "price": 1999,
+      "sizes": {
+        "S": 2,
+        "M": 5,
+        "L": 4,
+        "XL": 1
+      }
+    },
+    {
+      "id": "P103",
+      "name": "Everyday Crew Neck T-Shirt",
+      "category": "T-Shirt",
+      "section": "Men Floor - Rack C3",
+      "price": 699,
+      "sizes": {
+        "S": 8,
+        "M": 10,
+        "L": 7,
+        "XL": 3
+      }
+    },
+    {
+      "id": "P104",
+      "name": "Printed Cotton Kurta",
+      "category": "Ethnic",
+      "section": "Ethnic Wear - Rack E1",
+      "price": 1799,
+      "sizes": {
+        "S": 3,
+        "M": 5,
+        "L": 4,
+        "XL": 2
+      }
+    },
+    {
+      "id": "P105",
+      "name": "Formal Slim Fit Trousers",
+      "category": "Trousers",
+      "section": "Men Floor - Rack D2",
+      "price": 1599,
+      "sizes": {
+        "S": 2,
+        "M": 4,
+        "L": 3,
+        "XL": 2
+      }
+    },
+    {
+      "id": "P106",
+      "name": "Lightweight Quilted Jacket",
+      "category": "Jacket",
+      "section": "Outerwear - Rack F1",
+      "price": 2499,
+      "sizes": {
+        "S": 1,
+        "M": 3,
+        "L": 2,
+        "XL": 1
+      }
+    }
+  ],
+  "trialRequests": [],
+  "orders": []
+}

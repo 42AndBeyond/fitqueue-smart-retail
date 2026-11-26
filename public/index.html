@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f2">
+    <title>FitQueue Store Portal</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="portal-shell">
+      <section class="portal-card-wrap">
+        <a class="portal-brand" href="index.html" aria-label="FitQueue Store Portal">
+          <span class="portal-brand-mark" aria-hidden="true">F</span>
+          <span class="portal-brand-copy">FitQueue<span>SMART RETAIL</span></span>
+        </a>
+        <form id="login-form" class="card login-card">
+          <h2>Sign in to your workspace</h2>
+          <p>Use your store account to continue.</p>
+          <div class="form-stack">
+            <label class="field">
+              <span class="field-label">Username</span>
+              <input id="username" class="input" name="username" autocomplete="username" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Password</span>
+              <input id="password" class="input" name="password" type="password" autocomplete="current-password" required>
+            </label>
+            <p id="login-message" class="login-message" role="alert" aria-live="polite"></p>
+            <button id="login-submit" class="button button-primary button-block" type="submit">Sign in</button>
+          </div>
+          <div class="demo-fill-list" aria-label="Demo login shortcuts">
+            <button class="button button-secondary" type="button" data-demo-user="manager">
+              Manager
+            </button>
+            <button class="button button-secondary" type="button" data-demo-user="staff">
+              Floor Staff
+            </button>
+          </div>
+          <p class="form-help demo-password">Quick-fill demo accounts · password <strong>123</strong></p>
+        </form>
+      </section>
+    </main>
+
+    <script>
+      const sessionKey = 'fitqueue-user';
+      const form = document.querySelector('#login-form');
+      const usernameInput = document.querySelector('#username');
+      const passwordInput = document.querySelector('#password');
+      const message = document.querySelector('#login-message');
+      const submit = document.querySelector('#login-submit');
+
+      document.querySelectorAll('[data-demo-user]').forEach((button) => {
+        button.addEventListener('click', () => {
+          usernameInput.value = button.dataset.demoUser;
+          passwordInput.value = '123';
+          message.textContent = '';
+          passwordInput.focus();
+        });
+      });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        message.textContent = '';
+        submit.disabled = true;
+
+        try {
+          const response = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              username: usernameInput.value.trim(),
+              password: passwordInput.value
+            })
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok || !result || !result.success || !result.user) {
+            throw new Error(result && result.error ? result.error : 'Unable to sign in. Please try again.');
+          }
+
+          window.sessionStorage.setItem(sessionKey, JSON.stringify(result.user));
+          const destinations = { manager: 'admin.html', staff: 'staff.html' };
+          const destination = destinations[result.user.role];
+          if (!destination) {
+            throw new Error('This account does not have a supported FitQueue role.');
+          }
+          window.location.assign(destination);
+        } catch (error) {
+          message.textContent = error.message;
+        } finally {
+          submit.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

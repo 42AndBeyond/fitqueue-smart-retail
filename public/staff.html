@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f2">
+    <title>Floor Staff — FitQueue</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <aside class="app-sidebar">
+      <a class="sidebar-brand" href="staff.html">
+        <span class="sidebar-brand-name">FitQueue</span>
+        <span class="sidebar-brand-caption">SMART RETAIL</span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="workspace-sidebar sidebar-workspace" role="tablist" aria-label="Floor staff workspace">
+        <button id="staff-tab-queue" class="workspace-tab" type="button" role="tab"
+          aria-selected="true" aria-controls="staff-queue-panel">
+          <span class="sidebar-icon" aria-hidden="true">▤</span>
+          <span class="workspace-tab-label">Fitting Room Queue</span>
+          <span id="active-request-count" class="badge badge--neutral">0</span>
+        </button>
+        <button id="staff-tab-verifier" class="workspace-tab" type="button" role="tab"
+          aria-selected="false" aria-controls="staff-verifier-panel">
+          <span class="sidebar-icon" aria-hidden="true">✓</span>
+          <span class="workspace-tab-label">Exit Gate Verifier</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="system-status"><span class="system-dot" aria-hidden="true"></span>Store system online</div>
+        <a class="sidebar-utility-link" href="scan.html?id=P101">Customer view <span aria-hidden="true">↗</span></a>
+        <div class="sidebar-account">
+          <span id="staff-user" class="sidebar-user"></span>
+          <button id="logout" class="sidebar-logout" type="button">
+            <span aria-hidden="true">↪</span> Log out
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="workspace-header">
+        <span class="header-kicker">Floor operations</span>
+      </header>
+    <main class="page-shell staff-shell">
+      <div class="workspace-layout">
+        <div class="workspace-content">
+          <section id="staff-queue-panel" class="workspace-panel" role="tabpanel" aria-labelledby="staff-tab-queue">
+            <section class="card card-pad" aria-labelledby="requests-heading">
+              <div class="section-title-row">
+                <div>
+                  <h1 id="requests-heading" class="section-heading">Fitting Room Queue</h1>
+                  <p><span class="live-status"><span class="live-indicator" aria-hidden="true"></span>Live Queue</span> · size requests refresh every four seconds.</p>
+                </div>
+                <div class="queue-actions">
+                  <button id="test-alert-chime" class="button button-secondary button-small" type="button"
+                    title="Play a test chime and enable sound alerts for new requests">Test Alert Chime</button>
+                  <button id="refresh-requests" class="button button-secondary button-small" type="button">Refresh</button>
+                </div>
+              </div>
+              <p id="request-error" class="login-message" role="alert" hidden></p>
+              <div class="request-filters" role="group" aria-label="Filter fitting room requests">
+                <button class="filter-pill" type="button" data-request-filter="All" aria-pressed="true">All</button>
+                <button class="filter-pill" type="button" data-request-filter="Pending" aria-pressed="false">Pending</button>
+                <button class="filter-pill" type="button" data-request-filter="Delivered" aria-pressed="false">Delivered</button>
+              </div>
+              <div id="request-list" class="request-list" aria-live="polite">
+                <p class="empty-state">Loading trial room requests…</p>
+              </div>
+            </section>
+          </section>
+
+          <section id="staff-verifier-panel" class="workspace-panel" role="tabpanel"
+            aria-labelledby="staff-tab-verifier" hidden>
+            <section class="card card-pad" aria-labelledby="verifier-heading">
+              <div class="section-title-row">
+                <div>
+                  <h1 id="verifier-heading" class="section-heading">Exit Gate Verifier</h1>
+                  <p>Verify a customer’s pass once at the exit.</p>
+                </div>
+              </div>
+              <form id="verify-form" class="verifier-form">
+                <label class="field">
+                  <span class="field-label">Exit pass code</span>
+                  <input id="exit-code" class="input" type="text" inputmode="text" autocomplete="off"
+                    placeholder="e.g. EXIT-8492" pattern="[Ee][Xx][Ii][Tt]-[A-Za-z0-9]{4}" maxlength="9" required>
+                </label>
+                <button id="verify-submit" class="button button-primary" type="submit">
+                  Verify Exit Pass
+                </button>
+              </form>
+              <div id="verify-result" class="verifier-result" aria-live="polite" hidden></div>
+            </section>
+          </section>
+        </div>
+      </div>
+    </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script>
+      const sessionKey = 'fitqueue-user';
+      let staffUser = null;
+      try {
+        staffUser = JSON.parse(window.sessionStorage.getItem(sessionKey) || 'null');
+      } catch (error) {
+        window.sessionStorage.removeItem(sessionKey);
+      }
+
+      if (!staffUser || staffUser.role !== 'staff') {
+        window.location.replace('index.html');
+      } else {
+        const requestList = document.querySelector('#request-list');
+        const requestError = document.querySelector('#request-error');
+        const activeRequestCount = document.querySelector('#active-request-count');
+        const verifyResult = document.querySelector('#verify-result');
+        const codeInput = document.querySelector('#exit-code');
+        const verifyButton = document.querySelector('#verify-submit');
+        const testChimeButton = document.querySelector('#test-alert-chime');
+        const requestFilterButtons = [...document.querySelectorAll('[data-request-filter]')];
+        const productsById = new Map();
+        let allRequests = [];
+        let activeRequestFilter = 'All';
+        let seenRequestIds = new Set();
+        let hasLoadedRequests = false;
+        let audioContext = null;
+        let alertChimeEnabled = false;
+        let requestRefreshInProgress = false;
+        let toastTimer;
+
+        document.querySelector('#staff-user').textContent = staffUser.name || staffUser.username;
+        document.querySelector('#logout').addEventListener('click', () => {
+          window.sessionStorage.removeItem(sessionKey);
+          window.location.replace('index.html');
+        });
+
+        function toast(message, type = 'success') {
+          const element = document.querySelector('#toast');
+          window.clearTimeout(toastTimer);
+          element.textContent = message;
+          element.className = `toast toast--${type}`;
+          element.hidden = false;
+          toastTimer = window.setTimeout(() => {
+            element.hidden = true;
+          }, 3500);
+        }
+
+        function celebrateDelivery() {
+          if (typeof window.confetti !== 'function' ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+          }
+
+          window.confetti({
+            particleCount: 36,
+            spread: 48,
+            startVelocity: 23,
+            origin: { y: 0.72 },
+            colors: ['#f97316', '#4f46e5', '#0d9488', '#fbbf24']
+          });
+        }
+
+        async function playAlertChime() {
+          const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextConstructor) {
+            throw new Error('Web Audio is not supported in this browser.');
+          }
+
+          if (!audioContext) {
+            audioContext = new AudioContextConstructor();
+          }
+          if (audioContext.state === 'suspended') {
+            await audioContext.resume();
+          }
+
+          const now = audioContext.currentTime;
+          [659.25, 830.61, 1046.5].forEach((frequency, index) => {
+            const startTime = now + index * 0.13;
+            const oscillator = audioContext.createOscillator();
+            const gain = audioContext.createGain();
+            oscillator.type = 'sine';
+            oscillator.frequency.setValueAtTime(frequency, startTime);
+            gain.gain.setValueAtTime(0.0001, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.075, startTime + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.31);
+            oscillator.connect(gain);
+            gain.connect(audioContext.destination);
+            oscillator.start(startTime);
+            oscillator.stop(startTime + 0.32);
+          });
+        }
+
+        async function api(url, options = {}) {
+          const response = await fetch(url, {
+            ...options,
+            headers: {
+              'Content-Type': 'application/json',
+              ...(options.headers || {})
+            }
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok) {
+            const error = new Error(result && (result.error || result.warning)
+              ? result.error || result.warning
+              : `Request failed (${response.status})`);
+            error.payload = result;
+            error.status = response.status;
+            throw error;
+          }
+          return result;
+        }
+
+        function statusClass(status) {
+          return {
+            Pending: 'badge--pending',
+            'On the way': 'badge--on-the-way',
+            Delivered: 'badge--delivered'
+          }[status] || 'badge--neutral';
+        }
+
+        const staffViews = [
+          {
+            name: 'queue',
+            button: document.querySelector('#staff-tab-queue'),
+            panel: document.querySelector('#staff-queue-panel')
+          },
+          {
+            name: 'verifier',
+            button: document.querySelector('#staff-tab-verifier'),
+            panel: document.querySelector('#staff-verifier-panel')
+          }
+        ];
+
+        function activateStaffView(name) {
+          staffViews.forEach((view) => {
+            const active = view.name === name;
+            view.button.setAttribute('aria-selected', String(active));
+            view.panel.hidden = !active;
+          });
+        }
+
+        staffViews.forEach((view) => {
+          view.button.addEventListener('click', () => activateStaffView(view.name));
+        });
+
+        requestFilterButtons.forEach((button) => {
+          button.addEventListener('click', () => {
+            activeRequestFilter = button.dataset.requestFilter;
+            requestFilterButtons.forEach((filterButton) => {
+              filterButton.setAttribute('aria-pressed', String(filterButton === button));
+            });
+            renderRequests(allRequests);
+          });
+        });
+
+        testChimeButton.addEventListener('click', async () => {
+          try {
+            await playAlertChime();
+            alertChimeEnabled = true;
+            toast('Alert chime is ready for new requests.');
+          } catch (error) {
+            toast(error.message, 'error');
+          }
+        });
+
+        function addFact(parent, label, value) {
+          const fact = document.createElement('div');
+          const title = document.createElement('span');
+          title.className = 'request-fact-label';
+          title.textContent = label;
+          const detail = document.createElement('span');
+          detail.className = 'request-fact-value';
+          detail.textContent = value || '—';
+          fact.append(title, detail);
+          parent.append(fact);
+        }
+
+        function formatTimestamp(value) {
+          const date = new Date(value);
+          return Number.isNaN(date.getTime())
+            ? value || 'Time unavailable'
+            : new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+        }
+
+        function renderRequests(requests) {
+          requestList.replaceChildren();
+          const visibleRequests = activeRequestFilter === 'All'
+            ? requests
+            : requests.filter((request) => request.status === activeRequestFilter);
+          if (!visibleRequests.length) {
+            const empty = document.createElement('p');
+            empty.className = 'empty-state';
+            empty.textContent = activeRequestFilter === 'All'
+              ? 'No trial room requests yet. New requests will appear here.'
+              : `No ${activeRequestFilter.toLowerCase()} requests right now.`;
+            requestList.append(empty);
+            return;
+          }
+
+          visibleRequests.forEach((request) => {
+            const card = document.createElement('article');
+            card.className = `request-card${request.status === 'On the way' ? ' request-card--on-the-way' : ''}${request.status === 'Delivered' ? ' request-card--delivered' : ''}`;
+
+            const header = document.createElement('div');
+            header.className = 'request-card-header';
+            const room = document.createElement('span');
+            room.className = 'request-room';
+            room.textContent = request.roomNumber;
+            const badge = document.createElement('span');
+            badge.className = `badge ${statusClass(request.status)}`;
+            badge.textContent = request.status;
+            header.append(room, badge);
+
+            const product = document.createElement('h3');
+            product.className = 'request-product';
+            product.textContent = request.productName || request.productId;
+
+            const facts = document.createElement('div');
+            facts.className = 'request-facts';
+            addFact(facts, 'Requested size', request.requestedSize);
+            addFact(facts, 'Rack location', request.section);
+            addFact(facts, 'Product ID', request.productId);
+            addFact(facts, 'Requested at', formatTimestamp(request.timestamp));
+
+            card.append(header, product, facts);
+            if (request.note) {
+              const note = document.createElement('p');
+              note.className = 'request-note';
+              note.textContent = `Customer note: ${request.note}`;
+              card.append(note);
+            }
+
+            const actions = document.createElement('div');
+            actions.className = 'request-actions';
+            [
+              { label: 'Mark On the Way', status: 'On the way' },
+              { label: 'Mark Delivered', status: 'Delivered' }
+            ].forEach(({ label, status }) => {
+              const button = document.createElement('button');
+              button.className = status === 'Delivered'
+                ? 'button button-primary button-small'
+                : 'button button-secondary button-small';
+              button.type = 'button';
+              button.textContent = label;
+              button.disabled = request.status === status || request.status === 'Delivered';
+              button.addEventListener('click', () => updateRequest(request.id, status, button));
+              actions.append(button);
+            });
+            card.append(actions);
+            requestList.append(card);
+          });
+        }
+
+        async function loadRequests() {
+          if (requestRefreshInProgress) {
+            return;
+          }
+          requestRefreshInProgress = true;
+          try {
+            const requests = await api('/api/trial-requests');
+            const newRequests = hasLoadedRequests
+              ? requests.filter((request) => !seenRequestIds.has(request.id))
+              : [];
+            if (newRequests.length) {
+              toast(`${newRequests.length} new fitting room request${newRequests.length === 1 ? '' : 's'} received.`);
+              if (alertChimeEnabled) {
+                playAlertChime().catch((error) => {
+                  alertChimeEnabled = false;
+                  toast(`The alert chime could not play: ${error.message}`, 'error');
+                });
+              }
+            }
+            seenRequestIds = new Set(requests.map((request) => request.id));
+            hasLoadedRequests = true;
+            allRequests = requests;
+            renderRequests(allRequests);
+            activeRequestCount.textContent = String(
+              requests.filter((request) => request.status !== 'Delivered').length
+            );
+            requestError.hidden = true;
+          } catch (error) {
+            requestError.textContent = `Could not load trial requests: ${error.message}`;
+            requestError.hidden = false;
+          } finally {
+            requestRefreshInProgress = false;
+          }
+        }
+
+        async function updateRequest(id, status, button) {
+          button.disabled = true;
+          try {
+            await api(`/api/trial-requests/${encodeURIComponent(id)}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status })
+            });
+            if (status === 'Delivered') {
+              celebrateDelivery();
+            }
+            await loadRequests();
+            toast(`Request marked ${status.toLowerCase()}.`);
+          } catch (error) {
+            button.disabled = false;
+            toast(error.message, 'error');
+          }
+        }
+
+        async function ensureProductDetails() {
+          if (productsById.size > 0) {
+            return;
+          }
+          const products = await api('/api/products');
+          products.forEach((product) => {
+            productsById.set(String(product.id).toUpperCase(), product);
+          });
+        }
+
+        function renderVerifiedOrder(order) {
+          verifyResult.className = 'verifier-result';
+          verifyResult.replaceChildren();
+          const heading = document.createElement('h3');
+          heading.textContent = 'VERIFIED PAID';
+          const meta = document.createElement('p');
+          meta.className = 'verified-order-meta';
+          meta.textContent = `${order.exitPassCode} · ${order.paymentMethod || 'Payment method unavailable'}`;
+          const items = document.createElement('ul');
+          items.className = 'verified-items';
+
+          const total = Number.isFinite(order.totalAmount) ? order.totalAmount : order.items.reduce((sum, item) => {
+            const product = productsById.get(String(item.productId).toUpperCase());
+            const unitPrice = Number.isFinite(item.unitPrice) ? item.unitPrice : product && product.price;
+            const lineTotal = Number.isFinite(item.lineTotal)
+              ? item.lineTotal
+              : Number.isFinite(unitPrice) ? unitPrice * item.qty : 0;
+            return sum + lineTotal;
+          }, 0);
+
+          order.items.forEach((item) => {
+            const product = productsById.get(String(item.productId).toUpperCase());
+            const name = item.productName || (product && product.name) || item.productId;
+            const row = document.createElement('li');
+            row.className = 'verified-item';
+            const description = document.createElement('span');
+            description.textContent = `${name} · Size ${item.size} · Qty ${item.qty}`;
+            const lineTotal = Number.isFinite(item.lineTotal)
+              ? item.lineTotal
+              : (Number.isFinite(item.unitPrice) ? item.unitPrice : product && product.price || 0) * item.qty;
+            const amount = document.createElement('strong');
+            amount.textContent = new Intl.NumberFormat('en-IN', {
+              style: 'currency',
+              currency: 'INR',
+              maximumFractionDigits: 0
+            }).format(lineTotal);
+            row.append(description, amount);
+            items.append(row);
+          });
+
+          const summary = document.createElement('div');
+          summary.className = 'verified-total';
+          const totalLabel = document.createElement('span');
+          totalLabel.textContent = 'Total paid';
+          const totalValue = document.createElement('strong');
+          totalValue.textContent = new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            maximumFractionDigits: 0
+          }).format(total);
+          summary.append(totalLabel, totalValue);
+          verifyResult.append(heading, meta, items, summary);
+          verifyResult.hidden = false;
+        }
+
+        function renderVerificationWarning(message, alreadyVerified) {
+          verifyResult.className = 'verifier-result verifier-result--error';
+          verifyResult.replaceChildren();
+          const heading = document.createElement('h3');
+          heading.textContent = alreadyVerified ? 'PASS ALREADY USED' : 'PASS NOT VERIFIED';
+          const detail = document.createElement('p');
+          detail.className = 'verified-order-meta';
+          detail.textContent = message;
+          verifyResult.append(heading, detail);
+          verifyResult.hidden = false;
+        }
+
+        document.querySelector('#verify-form').addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const code = codeInput.value.trim().toUpperCase();
+          if (!code) {
+            renderVerificationWarning('Enter an exit pass code to continue.', false);
+            return;
+          }
+
+          verifyButton.disabled = true;
+          verifyResult.hidden = true;
+          try {
+            await ensureProductDetails();
+            const order = await api(`/api/orders/verify/${encodeURIComponent(code)}`, { method: 'PATCH' });
+            renderVerifiedOrder(order);
+            codeInput.value = '';
+            toast('Exit pass verified. This code cannot be reused.');
+          } catch (error) {
+            renderVerificationWarning(
+              error.payload && (error.payload.warning || error.payload.error)
+                ? error.payload.warning || error.payload.error
+                : error.message,
+              Boolean(error.payload && error.payload.alreadyVerified)
+            );
+          } finally {
+            verifyButton.disabled = false;
+          }
+        });
+
+        document.querySelector('#refresh-requests').addEventListener('click', loadRequests);
+        ensureProductDetails()
+          .catch((error) => toast(`Product details unavailable: ${error.message}`, 'error'));
+
+        loadRequests();
+        window.setInterval(loadRequests, 4000);
+      }
+    </script>
+  </body>
+</html>

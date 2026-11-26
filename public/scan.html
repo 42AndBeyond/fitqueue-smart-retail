@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f2">
+    <title>FitQueue Smart Tag</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <aside class="app-sidebar">
+      <a class="sidebar-brand" href="scan.html" aria-label="FitQueue Smart Tag home">
+        <span class="sidebar-brand-name">FitQueue</span>
+        <span class="sidebar-brand-caption">SMART RETAIL</span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="workspace-sidebar sidebar-workspace" role="tablist" aria-label="Customer smart tag pages">
+        <button id="scan-tab-details" class="workspace-tab" type="button" role="tab"
+          aria-selected="true" aria-controls="tag-view-panel">
+          <span class="sidebar-icon" aria-hidden="true">▣</span>
+          <span class="workspace-tab-label">Tag Details &amp; Trial Room</span>
+        </button>
+        <button id="scan-tab-bag" class="workspace-tab" type="button" role="tab"
+          aria-selected="false" aria-controls="bag-view-panel">
+          <span class="sidebar-icon" aria-hidden="true">□</span>
+          <span class="workspace-tab-label">My Bag &amp; Self-Checkout</span>
+          <span id="bag-count" class="badge badge--neutral">0 items</span>
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="system-status"><span class="system-dot" aria-hidden="true"></span>Store system online</div>
+        <a class="sidebar-utility-link" href="index.html">Staff / Admin Login <span aria-hidden="true">↗</span></a>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="workspace-header scan-header">
+        <label class="tag-switcher">
+          <span class="tag-switcher-label">Demo tag</span>
+          <select id="tag-switcher" class="input tag-select" aria-label="Switch demo product tag">
+            <option>Loading products…</option>
+          </select>
+        </label>
+      </header>
+    <main class="page-shell scan-shell">
+      <div class="workspace-layout scan-workspace">
+        <div class="workspace-content">
+          <section id="tag-view-panel" class="workspace-panel" role="tabpanel" aria-labelledby="scan-tab-details">
+            <section id="product-panel" class="card product-card scan-product-card" aria-labelledby="product-name">
+              <div class="product-details">
+                <span id="product-category" class="badge badge--category">Loading</span>
+                <h1 id="product-name" class="product-title">Loading product…</h1>
+                <p class="product-description">Find your size and let us bring the fitting room to you.</p>
+                <div class="product-price">
+                  <strong id="product-price">—</strong>
+                  <span>inclusive of all taxes</span>
+                </div>
+                <div>
+                  <h2 class="subheading">Choose your size</h2>
+                  <div class="size-options" role="group" aria-label="Available product sizes">
+                    <button class="size-pill" type="button" data-size="S" disabled>
+                      <span class="size-pill-label">S</span><span class="size-pill-stock">—</span>
+                    </button>
+                    <button class="size-pill" type="button" data-size="M" disabled>
+                      <span class="size-pill-label">M</span><span class="size-pill-stock">—</span>
+                    </button>
+                    <button class="size-pill" type="button" data-size="L" disabled>
+                      <span class="size-pill-label">L</span><span class="size-pill-stock">—</span>
+                    </button>
+                    <button class="size-pill" type="button" data-size="XL" disabled>
+                      <span class="size-pill-label">XL</span><span class="size-pill-stock">—</span>
+                    </button>
+                  </div>
+                  <details class="fit-guide">
+                    <summary>Size &amp; Fit Guide (Inches)</summary>
+                    <div class="fit-guide-content">
+                      <p class="fit-guide-note">Approximate body measurements; fit can vary by style.</p>
+                      <table class="fit-guide-table">
+                        <caption class="sr-only">Approximate chest and waist measurements by size, in inches</caption>
+                        <thead>
+                          <tr><th scope="col">Size</th><th scope="col">Chest</th><th scope="col">Waist</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr><th scope="row">S</th><td>36–38</td><td>28–30</td></tr>
+                          <tr><th scope="row">M</th><td>38–40</td><td>30–32</td></tr>
+                          <tr><th scope="row">L</th><td>40–42</td><td>32–34</td></tr>
+                          <tr><th scope="row">XL</th><td>42–44</td><td>34–36</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </details>
+                </div>
+                <div class="product-layout">
+                  <div class="detail-tile">
+                    <span class="detail-tile-label">Store rack location</span>
+                    <span id="product-section" class="detail-tile-value">Loading location…</span>
+                  </div>
+                  <div class="detail-tile">
+                    <span class="detail-tile-label"><span class="live-indicator" aria-hidden="true"></span>Active Tag</span>
+                    <span id="product-id" class="detail-tile-value">—</span>
+                  </div>
+                </div>
+                <p id="product-error" class="error-state" hidden></p>
+              </div>
+            </section>
+
+            <article class="card feature-card feature-card-compact feature-card--trial">
+              <div class="feature-heading">
+                <span class="feature-icon" aria-hidden="true">↗</span>
+                <div>
+                  <h2>In a Trial Room? Request Another Size</h2>
+                  <p>Floor staff will bring it straight to your room.</p>
+                </div>
+              </div>
+              <form id="trial-form" class="form-stack">
+                <div class="form-row">
+                  <label class="field">
+                    <span class="field-label">Trial room</span>
+                    <select id="room-number" class="input select" required>
+                      <option value="Room 1">Room 1</option>
+                      <option value="Room 2">Room 2</option>
+                      <option value="Room 3">Room 3</option>
+                      <option value="Room 4">Room 4</option>
+                      <option value="Room 5">Room 5</option>
+                      <option value="Room 6">Room 6</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span class="field-label">Desired in-stock size</span>
+                    <select id="trial-size" class="input select" required disabled>
+                      <option value="">Choose a size</option>
+                    </select>
+                  </label>
+                </div>
+                <label class="field">
+                  <span class="field-label">Note <span class="text-muted">(optional)</span></span>
+                  <input id="trial-note" class="input" type="text" maxlength="120" placeholder="e.g. Need looser fit">
+                </label>
+                <button id="trial-submit" class="button button-primary button-block" type="submit" disabled>
+                  Send Request to Floor Staff
+                </button>
+              </form>
+              <div id="trial-status" class="status-banner" aria-live="polite" hidden>
+                <span id="trial-status-badge" class="badge badge--pending">Pending</span>
+                <p id="trial-status-message"></p>
+              </div>
+            </article>
+          </section>
+
+          <section id="bag-view-panel" class="workspace-panel" role="tabpanel"
+            aria-labelledby="scan-tab-bag" hidden>
+            <article class="card feature-card feature-card-compact feature-card--checkout">
+              <div class="feature-heading">
+                <span class="feature-icon" aria-hidden="true">□</span>
+                <div>
+                  <h2>My Bag &amp; Self-Checkout</h2>
+                  <p>Review your selections and finish with the demo UPI checkout.</p>
+                </div>
+              </div>
+              <button id="add-to-bag" class="button button-primary button-block" type="button" disabled>
+                Add Selected Size to Mobile Bag
+              </button>
+
+              <details id="bag-panel" class="bag-details mt-3" open>
+                <summary class="bag-summary">
+                  <span>Mobile bag and express checkout</span>
+                </summary>
+                <div class="bag-content">
+                  <p id="bag-empty" class="bag-empty">Your bag is ready for its first find.</p>
+                  <ul id="bag-items" class="bag-list" aria-label="Items in your mobile bag"></ul>
+                  <div class="bag-total">
+                    <span>Total</span>
+                    <strong id="bag-total">₹0</strong>
+                  </div>
+                  <div class="checkout-actions">
+                    <button id="show-payment-qr" class="button button-secondary button-block" type="button" disabled>
+                      Pay via UPI QR
+                    </button>
+                  </div>
+                </div>
+              </details>
+
+              <section id="payment-qr-panel" class="qr-panel" aria-live="polite" hidden>
+                <h3>Demo UPI QR</h3>
+                <p>This is a simulation only. Scanning this code will not make a real payment.</p>
+                <div class="qr-frame">
+                  <img id="payment-qr" alt="Simulated FitQueue UPI checkout QR code">
+                </div>
+                <p id="payment-amount"></p>
+                <button id="confirm-payment" class="button button-primary button-block" type="button">
+                  Confirm Payment
+                </button>
+              </section>
+
+              <section id="exit-pass" class="exit-pass" aria-live="polite" hidden>
+                <span class="badge badge--in-stock">Demo checkout complete</span>
+                <h2 class="mt-2">Your Digital Exit Pass</h2>
+                <span id="exit-pass-code" class="qr-code"></span>
+                <div class="qr-frame">
+                  <img id="exit-pass-qr" alt="QR code for the digital exit pass">
+                </div>
+                <span class="exit-pass-state">Awaiting staff verification</span>
+                <p>Show this pass to store staff at the exit. It is not marked verified until staff checks it.</p>
+                <button id="new-shopping-session" class="button button-secondary button-block no-print" type="button">
+                  Start New Shopping Session
+                </button>
+              </section>
+            </article>
+          </section>
+        </div>
+      </div>
+    </main>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <script>
+      const api = async (url, options = {}) => {
+        const response = await fetch(url, {
+          ...options,
+          headers: {
+            'Content-Type': 'application/json',
+            ...(options.headers || {})
+          }
+        });
+        const result = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(result && result.error ? result.error : `Request failed (${response.status})`);
+        }
+        return result;
+      };
+
+      const formatPrice = (amount) => new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        maximumFractionDigits: 0
+      }).format(amount);
+
+      const sizes = ['S', 'M', 'L', 'XL'];
+      const bagStorageKey = 'fitqueue-mobile-bag';
+      const exitPassStorageKey = 'fitqueue-exit-pass';
+      const elements = {
+        switcher: document.querySelector('#tag-switcher'),
+        productCategory: document.querySelector('#product-category'),
+        productName: document.querySelector('#product-name'),
+        productPrice: document.querySelector('#product-price'),
+        productSection: document.querySelector('#product-section'),
+        productId: document.querySelector('#product-id'),
+        productError: document.querySelector('#product-error'),
+        sizeButtons: [...document.querySelectorAll('.size-pill')],
+        trialForm: document.querySelector('#trial-form'),
+        roomNumber: document.querySelector('#room-number'),
+        trialSize: document.querySelector('#trial-size'),
+        trialNote: document.querySelector('#trial-note'),
+        trialSubmit: document.querySelector('#trial-submit'),
+        trialStatus: document.querySelector('#trial-status'),
+        trialStatusBadge: document.querySelector('#trial-status-badge'),
+        trialStatusMessage: document.querySelector('#trial-status-message'),
+        addToBag: document.querySelector('#add-to-bag'),
+        bagPanel: document.querySelector('#bag-panel'),
+        bagCount: document.querySelector('#bag-count'),
+        bagEmpty: document.querySelector('#bag-empty'),
+        bagItems: document.querySelector('#bag-items'),
+        bagTotal: document.querySelector('#bag-total'),
+        showPaymentQr: document.querySelector('#show-payment-qr'),
+        paymentQrPanel: document.querySelector('#payment-qr-panel'),
+        paymentQr: document.querySelector('#payment-qr'),
+        paymentAmount: document.querySelector('#payment-amount'),
+        confirmPayment: document.querySelector('#confirm-payment'),
+        exitPass: document.querySelector('#exit-pass'),
+        exitPassCode: document.querySelector('#exit-pass-code'),
+        exitPassQr: document.querySelector('#exit-pass-qr'),
+        newShoppingSession: document.querySelector('#new-shopping-session'),
+        toast: document.querySelector('#toast')
+      };
+
+      let products = [];
+      let product = null;
+      let selectedSize = null;
+      let bag = [];
+      let activeTrialRequestId = null;
+      let trialPollTimer = null;
+      let toastTimer = null;
+
+      function showToast(message, type = 'success') {
+        window.clearTimeout(toastTimer);
+        elements.toast.textContent = message;
+        elements.toast.className = `toast toast--${type}`;
+        elements.toast.hidden = false;
+        toastTimer = window.setTimeout(() => {
+          elements.toast.hidden = true;
+        }, 3600);
+      }
+
+      function celebrateCheckout() {
+        if (typeof window.confetti !== 'function' ||
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          return;
+        }
+
+        window.confetti({
+          particleCount: 44,
+          spread: 52,
+          startVelocity: 26,
+          origin: { y: 0.72 },
+          colors: ['#4f46e5', '#f97316', '#0d9488', '#8b5cf6']
+        });
+      }
+
+      function readBag() {
+        const saved = window.localStorage.getItem(bagStorageKey);
+        if (!saved) {
+          return [];
+        }
+
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed) || parsed.some((item) => (
+          !item ||
+          typeof item.productId !== 'string' ||
+          typeof item.name !== 'string' ||
+          typeof item.size !== 'string' ||
+          !Number.isInteger(item.qty) ||
+          item.qty < 1 ||
+          typeof item.price !== 'number'
+        ))) {
+          throw new Error('Saved bag data is not valid.');
+        }
+        return parsed;
+      }
+
+      function saveBag() {
+        window.localStorage.setItem(bagStorageKey, JSON.stringify(bag));
+      }
+
+      function displayExitPass(order) {
+        elements.exitPassCode.textContent = order.exitPassCode;
+        elements.exitPassQr.src = qrImageUrl(order.exitPassCode, 260);
+        elements.exitPass.hidden = false;
+      }
+
+      function bagQuantity(productId, size) {
+        const line = bag.find((item) => item.productId === productId && item.size === size);
+        return line ? line.qty : 0;
+      }
+
+      function renderBag() {
+        elements.bagItems.replaceChildren();
+        const itemCount = bag.reduce((total, item) => total + item.qty, 0);
+        const total = bag.reduce((sum, item) => sum + item.price * item.qty, 0);
+
+        elements.bagCount.textContent = `${itemCount} ${itemCount === 1 ? 'item' : 'items'}`;
+        elements.bagTotal.textContent = formatPrice(total);
+        elements.bagEmpty.hidden = bag.length > 0;
+        elements.showPaymentQr.disabled = bag.length === 0;
+
+        bag.forEach((item, index) => {
+          const row = document.createElement('li');
+          row.className = 'bag-item';
+
+          const description = document.createElement('div');
+          const title = document.createElement('span');
+          title.className = 'bag-item-title';
+          title.textContent = item.name;
+          const meta = document.createElement('span');
+          meta.className = 'bag-item-meta';
+          meta.textContent = `Size ${item.size} · Qty ${item.qty}`;
+          description.append(title, meta);
+
+          const actions = document.createElement('div');
+          actions.className = 'bag-item-actions';
+          const price = document.createElement('span');
+          price.className = 'bag-item-price';
+          price.textContent = formatPrice(item.price * item.qty);
+          const remove = document.createElement('button');
+          remove.className = 'button button-ghost';
+          remove.type = 'button';
+          remove.textContent = 'Remove';
+          remove.setAttribute('aria-label', `Remove ${item.name}, size ${item.size}, from bag`);
+          remove.addEventListener('click', () => {
+            bag.splice(index, 1);
+            saveBag();
+            renderBag();
+            elements.paymentQrPanel.hidden = true;
+          });
+          actions.append(price, remove);
+          row.append(description, actions);
+          elements.bagItems.append(row);
+        });
+
+        updateAddButton();
+      }
+
+      function updateAddButton() {
+        if (!product || !selectedSize) {
+          elements.addToBag.disabled = true;
+          return;
+        }
+
+        const stock = Number(product.sizes[selectedSize] || 0);
+        elements.addToBag.disabled = bagQuantity(product.id, selectedSize) >= stock;
+      }
+
+      function renderAvailableSizes() {
+        const available = sizes.filter((size) => Number(product.sizes[size] || 0) > 0);
+        if (!available.includes(selectedSize)) {
+          selectedSize = available[0] || null;
+        }
+
+        elements.sizeButtons.forEach((button) => {
+          const size = button.dataset.size;
+          const stock = Number(product.sizes[size] || 0);
+          const inStock = stock > 0;
+          button.disabled = !inStock;
+          button.classList.toggle('is-selected', size === selectedSize);
+          button.setAttribute('aria-pressed', String(size === selectedSize));
+          button.querySelector('.size-pill-stock').textContent = inStock
+            ? `${stock} in stock`
+            : 'Out of stock';
+        });
+
+        elements.trialSize.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.textContent = 'Choose a size';
+        elements.trialSize.append(placeholder);
+
+        const requestedSizes = available.filter((size) => size !== selectedSize);
+        requestedSizes.forEach((size) => {
+          const option = document.createElement('option');
+          option.value = size;
+          option.textContent = `${size} · ${product.sizes[size]} available`;
+          elements.trialSize.append(option);
+        });
+        elements.trialSize.disabled = requestedSizes.length === 0;
+        elements.trialSubmit.disabled = requestedSizes.length === 0;
+        updateAddButton();
+      }
+
+      async function loadProduct(id) {
+        elements.productError.hidden = true;
+        elements.productName.textContent = 'Loading product…';
+        elements.addToBag.disabled = true;
+
+        try {
+          product = await api(`/api/products/${encodeURIComponent(id)}`);
+          elements.productCategory.textContent = product.category;
+          elements.productCategory.dataset.category = product.category;
+          elements.productName.textContent = product.name;
+          elements.productPrice.textContent = formatPrice(product.price);
+          elements.productSection.textContent = product.section;
+          elements.productId.textContent = product.id;
+          renderAvailableSizes();
+          renderBag();
+        } catch (error) {
+          product = null;
+          selectedSize = null;
+          elements.productCategory.textContent = 'Unavailable';
+          delete elements.productCategory.dataset.category;
+          elements.productName.textContent = 'This smart tag could not be found';
+          elements.productPrice.textContent = '—';
+          elements.productSection.textContent = 'Location unavailable';
+          elements.productId.textContent = id;
+          elements.productError.textContent = error.message;
+          elements.productError.hidden = false;
+          elements.sizeButtons.forEach((button) => {
+            button.disabled = true;
+            button.classList.remove('is-selected');
+          });
+          elements.trialSize.replaceChildren(new Option('Product unavailable', ''));
+          elements.trialSize.disabled = true;
+          elements.trialSubmit.disabled = true;
+          elements.addToBag.disabled = true;
+        }
+      }
+
+      function statusClass(status) {
+        const known = {
+          Pending: 'badge--pending',
+          'On the way': 'badge--on-the-way',
+          Delivered: 'badge--delivered'
+        };
+        return known[status] || 'badge--neutral';
+      }
+
+      function displayTrialStatus(request) {
+        elements.trialStatusBadge.className = `badge ${statusClass(request.status)}`;
+        elements.trialStatusBadge.textContent = request.status;
+        elements.trialStatusMessage.textContent =
+          `${request.productName} · Size ${request.requestedSize} · ${request.roomNumber}`;
+        elements.trialStatus.hidden = false;
+      }
+
+      function beginTrialPolling() {
+        window.clearInterval(trialPollTimer);
+        trialPollTimer = window.setInterval(async () => {
+          try {
+            const requests = await api('/api/trial-requests');
+            const latest = requests.find((request) => request.id === activeTrialRequestId);
+            if (latest) {
+              displayTrialStatus(latest);
+              if (latest.status === 'Delivered') {
+                window.clearInterval(trialPollTimer);
+                trialPollTimer = null;
+              }
+            }
+          } catch (error) {
+            elements.trialStatusMessage.textContent =
+              'Live status is temporarily unavailable. We will retry shortly.';
+          }
+        }, 4000);
+      }
+
+      function qrImageUrl(value, size = 220) {
+        const data = encodeURIComponent(value);
+        return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&data=${data}`;
+      }
+
+      const scanViews = [
+        {
+          name: 'details',
+          button: document.querySelector('#scan-tab-details'),
+          panel: document.querySelector('#tag-view-panel')
+        },
+        {
+          name: 'bag',
+          button: document.querySelector('#scan-tab-bag'),
+          panel: document.querySelector('#bag-view-panel')
+        }
+      ];
+
+      function activateScanView(name) {
+        scanViews.forEach((view) => {
+          const active = view.name === name;
+          view.button.setAttribute('aria-selected', String(active));
+          view.panel.hidden = !active;
+        });
+      }
+
+      scanViews.forEach((view) => {
+        view.button.addEventListener('click', () => activateScanView(view.name));
+      });
+
+      elements.sizeButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+          if (button.disabled || !product) {
+            return;
+          }
+          selectedSize = button.dataset.size;
+          renderAvailableSizes();
+        });
+      });
+
+      elements.switcher.addEventListener('change', () => {
+        const id = elements.switcher.value;
+        const url = new URL(window.location.href);
+        url.searchParams.set('id', id);
+        window.history.replaceState(null, '', url);
+        loadProduct(id);
+      });
+
+      elements.trialForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!product || !elements.trialSize.value) {
+          return;
+        }
+
+        elements.trialSubmit.disabled = true;
+        try {
+          const request = await api('/api/trial-requests', {
+            method: 'POST',
+            body: JSON.stringify({
+              roomNumber: elements.roomNumber.value,
+              productId: product.id,
+              requestedSize: elements.trialSize.value,
+              note: elements.trialNote.value.trim()
+            })
+          });
+          activeTrialRequestId = request.id;
+          displayTrialStatus(request);
+          beginTrialPolling();
+          elements.trialNote.value = '';
+          showToast('Your request is with the floor staff.');
+        } catch (error) {
+          showToast(error.message, 'error');
+        } finally {
+          elements.trialSubmit.disabled = !product || !elements.trialSize.value;
+        }
+      });
+
+      elements.addToBag.addEventListener('click', () => {
+        if (!product || !selectedSize) {
+          return;
+        }
+
+        const quantityInBag = bagQuantity(product.id, selectedSize);
+        if (quantityInBag >= Number(product.sizes[selectedSize] || 0)) {
+          showToast('There is no more stock available in this size.', 'error');
+          return;
+        }
+
+        const existing = bag.find((item) => item.productId === product.id && item.size === selectedSize);
+        if (existing) {
+          existing.qty += 1;
+        } else {
+          bag.push({
+            productId: product.id,
+            name: product.name,
+            size: selectedSize,
+            price: product.price,
+            qty: 1
+          });
+        }
+
+        try {
+          saveBag();
+          renderBag();
+          elements.paymentQrPanel.hidden = true;
+          showToast(`${product.name}, size ${selectedSize}, added to your bag.`);
+        } catch (error) {
+          showToast(`Could not save your bag: ${error.message}`, 'error');
+        }
+      });
+
+      elements.showPaymentQr.addEventListener('click', () => {
+        if (bag.length === 0) {
+          return;
+        }
+        const total = bag.reduce((sum, item) => sum + item.price * item.qty, 0);
+        const demoPayload = `FITQUEUE_DEMO_UPI|store=FitQueue|amount=${total}|currency=INR`;
+        elements.paymentQr.src = qrImageUrl(demoPayload);
+        elements.paymentAmount.textContent = `Demo checkout total · ${formatPrice(total)}`;
+        elements.paymentQrPanel.hidden = false;
+        elements.exitPass.hidden = true;
+        elements.paymentQrPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+
+      elements.confirmPayment.addEventListener('click', async () => {
+        if (bag.length === 0) {
+          return;
+        }
+
+        elements.confirmPayment.disabled = true;
+        try {
+          const order = await api('/api/orders', {
+            method: 'POST',
+            body: JSON.stringify({
+              items: bag.map(({ productId, size, qty }) => ({ productId, size, qty })),
+              paymentMethod: 'UPI'
+            })
+          });
+
+          bag = [];
+          try {
+            saveBag();
+          } catch (storageError) {
+            showToast(`Order placed, but the saved bag could not be cleared: ${storageError.message}`, 'error');
+          }
+          renderBag();
+          elements.paymentQrPanel.hidden = true;
+          displayExitPass(order);
+          celebrateCheckout();
+          try {
+            window.localStorage.setItem(exitPassStorageKey, JSON.stringify(order));
+          } catch (storageError) {
+            showToast(`Exit pass is visible but could not be saved on this device: ${storageError.message}`, 'error');
+          }
+          elements.exitPass.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          await loadProduct(product.id);
+          showToast('Demo checkout complete. Show your exit pass to store staff.');
+        } catch (error) {
+          showToast(error.message, 'error');
+        } finally {
+          elements.confirmPayment.disabled = false;
+        }
+      });
+
+      elements.newShoppingSession.addEventListener('click', () => {
+        try {
+          window.localStorage.removeItem(exitPassStorageKey);
+        } catch (error) {
+          showToast(`Could not clear the saved exit pass: ${error.message}`, 'error');
+          return;
+        }
+
+        elements.exitPass.hidden = true;
+        elements.paymentQrPanel.hidden = true;
+        bag = [];
+        try {
+          saveBag();
+        } catch (error) {
+          renderBag();
+          showToast(`Exit pass cleared, but the bag could not be cleared: ${error.message}`, 'error');
+          return;
+        }
+
+        renderBag();
+        elements.bagPanel.open = true;
+        showToast('A new shopping session is ready.');
+      });
+
+      async function initialize() {
+        try {
+          try {
+            const savedExitPass = window.localStorage.getItem(exitPassStorageKey);
+            if (savedExitPass) {
+              const order = JSON.parse(savedExitPass);
+              if (!order || typeof order.exitPassCode !== 'string' || !order.exitPassCode) {
+                throw new Error('Saved exit pass is not valid.');
+              }
+              displayExitPass(order);
+              activateScanView('bag');
+            }
+          } catch (error) {
+            showToast(`Saved exit pass could not be loaded: ${error.message}`, 'error');
+          }
+
+          try {
+            bag = readBag();
+          } catch (error) {
+            bag = [];
+            showToast(`Saved bag could not be loaded: ${error.message}`, 'error');
+          }
+          renderBag();
+
+          products = await api('/api/products');
+          elements.switcher.replaceChildren();
+          products.forEach((item) => {
+            const option = document.createElement('option');
+            option.value = item.id;
+            option.textContent = `${item.name} · ${item.id}`;
+            elements.switcher.append(option);
+          });
+
+          const requestedId = new URLSearchParams(window.location.search).get('id') || 'P101';
+          const listed = products.some((item) => item.id.toUpperCase() === requestedId.toUpperCase());
+          if (!listed) {
+            const missingOption = document.createElement('option');
+            missingOption.value = requestedId;
+            missingOption.textContent = `Unknown tag · ${requestedId}`;
+            elements.switcher.append(missingOption);
+          }
+          elements.switcher.value = requestedId;
+          await loadProduct(requestedId);
+        } catch (error) {
+          elements.productName.textContent = 'Store inventory is unavailable';
+          elements.productError.textContent = error.message;
+          elements.productError.hidden = false;
+          elements.addToBag.disabled = true;
+          elements.trialSubmit.disabled = true;
+        }
+      }
+
+      initialize();
+    </script>
+  </body>
+</html>

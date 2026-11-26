@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f2">
+    <title>Store Manager — FitQueue</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <aside class="app-sidebar">
+      <a class="sidebar-brand" href="admin.html">
+        <span class="sidebar-brand-name">FitQueue</span>
+        <span class="sidebar-brand-caption">SMART RETAIL</span>
+      </a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="sidebar-nav" aria-label="Manager workspace">
+        <a class="sidebar-link is-active" href="#overview" aria-current="location">
+          <span class="sidebar-icon" aria-hidden="true">⌂</span>
+          <span>Overview &amp; Analytics</span>
+        </a>
+        <a class="sidebar-link" href="#products">
+          <span class="sidebar-icon" aria-hidden="true">▦</span>
+          <span>Products &amp; Tag QR</span>
+        </a>
+        <a class="sidebar-link" href="#add-product">
+          <span class="sidebar-icon" aria-hidden="true">＋</span>
+          <span>Add Product</span>
+        </a>
+        <a class="sidebar-link" href="#orders">
+          <span class="sidebar-icon" aria-hidden="true">↗</span>
+          <span>Self-Checkout Orders</span>
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="system-status"><span class="system-dot" aria-hidden="true"></span>Store system online</div>
+        <a class="sidebar-utility-link" href="staff.html">Staff operations <span aria-hidden="true">↗</span></a>
+        <a class="sidebar-utility-link" href="scan.html?id=P101">Customer view <span aria-hidden="true">↗</span></a>
+        <button id="logout" class="sidebar-logout" type="button">
+          <span aria-hidden="true">↪</span> Log out
+        </button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="workspace-header">
+        <span class="header-kicker">Store operations</span>
+        <span id="manager-user" class="toolbar-user"></span>
+      </header>
+
+    <main class="page-shell manager-shell">
+      <div class="page-toolbar">
+        <div>
+          <span class="eyebrow">Store overview</span>
+          <h1 class="section-heading">Manager dashboard</h1>
+        </div>
+        <button id="refresh-dashboard" class="button button-secondary button-small" type="button">Refresh data</button>
+      </div>
+
+      <section id="overview" class="dashboard-overview" aria-label="Overview and analytics">
+      <section class="kpi-grid" aria-label="Store key performance indicators">
+        <article class="card kpi-card">
+          <span class="kpi-icon" aria-hidden="true">▤</span>
+          <span class="kpi-label">Total products</span>
+          <strong id="kpi-products" class="kpi-value">—</strong>
+        </article>
+        <article class="card kpi-card">
+          <span class="kpi-icon" aria-hidden="true">▦</span>
+          <span class="kpi-label">Total units in stock</span>
+          <strong id="kpi-stock" class="kpi-value">—</strong>
+        </article>
+        <article class="card kpi-card">
+          <span class="kpi-icon" aria-hidden="true">◷</span>
+          <span class="kpi-label">Active trial requests</span>
+          <strong id="kpi-trials" class="kpi-value">—</strong>
+        </article>
+        <article class="card kpi-card">
+          <span class="kpi-icon" aria-hidden="true">₹</span>
+          <span class="kpi-label">Self-checkout revenue</span>
+          <strong id="kpi-revenue" class="kpi-value">—</strong>
+        </article>
+      </section>
+
+      <section class="analytics-section" aria-labelledby="analytics-heading">
+        <h2 id="analytics-heading" class="analytics-heading">Store Analytics</h2>
+        <p id="analytics-error" class="analytics-error" role="alert" hidden></p>
+        <div class="analytics-grid">
+          <article class="card analytics-card">
+            <h3>Available Units by Category</h3>
+            <div class="chart-wrap">
+              <canvas id="category-stock-chart" role="img" aria-label="Bar chart showing available units by product category">
+                Available units by category
+              </canvas>
+            </div>
+          </article>
+          <article class="card analytics-card">
+            <h3>Orders &amp; Trial Room Activity</h3>
+            <div class="chart-wrap">
+              <canvas id="activity-chart" role="img" aria-label="Doughnut chart showing orders and trial room request statuses">
+                Orders and trial room activity
+              </canvas>
+            </div>
+          </article>
+        </div>
+      </section>
+      </section>
+
+      <section id="products" class="card dashboard-section" aria-labelledby="inventory-heading">
+        <div class="section-title-row">
+          <div>
+            <h2 id="inventory-heading">Products &amp; Tag QR</h2>
+            <p>Edit live size counts or print a smart tag for any product.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Product</th>
+                <th scope="col">Category</th>
+                <th scope="col">Rack section</th>
+                <th scope="col">Price</th>
+                <th scope="col">S</th>
+                <th scope="col">M</th>
+                <th scope="col">L</th>
+                <th scope="col">XL</th>
+                <th scope="col">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-body">
+              <tr><td colspan="10" class="text-muted">Loading inventory…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="dashboard-columns">
+        <section id="add-product" class="card dashboard-section" aria-labelledby="add-product-heading">
+          <div class="section-title-row">
+            <div>
+              <h2 id="add-product-heading">Add New Product</h2>
+              <p>Set a rack location, price, and opening size counts.</p>
+            </div>
+          </div>
+          <form id="add-product-form" class="form-stack">
+            <div class="product-form-grid">
+              <label class="field form-span-all">
+                <span class="field-label">Product name</span>
+                <input class="input" name="name" maxlength="100" required>
+              </label>
+              <label class="field">
+                <span class="field-label">Category</span>
+                <select class="input select" name="category" required>
+                  <option value="Shirt">Shirt</option>
+                  <option value="Jeans">Jeans</option>
+                  <option value="T-Shirt">T-Shirt</option>
+                  <option value="Ethnic">Ethnic</option>
+                  <option value="Trousers">Trousers</option>
+                  <option value="Jacket">Jacket</option>
+                </select>
+              </label>
+              <label class="field">
+                <span class="field-label">Price (INR)</span>
+                <input class="input" name="price" type="number" min="1" step="1" required>
+              </label>
+              <label class="field form-span-all">
+                <span class="field-label">Rack / section location</span>
+                <input class="input" name="section" placeholder="e.g. Men Floor - Rack A2" maxlength="100" required>
+              </label>
+              <span class="form-section-label">Opening stock by size</span>
+              <div class="stock-input-grid form-span-all">
+                <label class="field">
+                  <span class="field-label">S</span>
+                  <input class="input" name="sizeS" type="number" min="0" step="1" value="0" required>
+                </label>
+                <label class="field">
+                  <span class="field-label">M</span>
+                  <input class="input" name="sizeM" type="number" min="0" step="1" value="0" required>
+                </label>
+                <label class="field">
+                  <span class="field-label">L</span>
+                  <input class="input" name="sizeL" type="number" min="0" step="1" value="0" required>
+                </label>
+                <label class="field">
+                  <span class="field-label">XL</span>
+                  <input class="input" name="sizeXL" type="number" min="0" step="1" value="0" required>
+                </label>
+              </div>
+            </div>
+            <button id="add-product-submit" class="button button-primary button-block" type="submit">Add Product</button>
+          </form>
+        </section>
+
+        <section id="orders" class="card dashboard-section" aria-labelledby="orders-heading">
+          <div class="section-title-row">
+            <div>
+              <h2 id="orders-heading">Recent Self-Checkout Orders</h2>
+              <p>Exit pass, paid items, and verification state.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Exit pass</th>
+                  <th scope="col">Items</th>
+                  <th scope="col">Total</th>
+                  <th scope="col">Payment</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="orders-body">
+                <tr><td colspan="5" class="text-muted">Loading orders…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </main>
+    </div>
+
+    <div id="stock-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="stock-modal-title" aria-hidden="true" hidden>
+      <button class="modal-backdrop" type="button" data-close-modal="stock-modal" aria-label="Close stock editor"></button>
+      <div class="modal-content">
+        <div class="modal-head">
+          <div>
+            <h2 id="stock-modal-title">Restock / Edit Stock</h2>
+            <p id="stock-product-name"></p>
+          </div>
+          <button class="button button-secondary modal-close" type="button" data-close-modal="stock-modal" aria-label="Close">×</button>
+        </div>
+        <form id="stock-form">
+          <div class="stock-input-grid">
+            <label class="field"><span class="field-label">S</span><input id="stock-s" class="input" type="number" min="0" step="1" required></label>
+            <label class="field"><span class="field-label">M</span><input id="stock-m" class="input" type="number" min="0" step="1" required></label>
+            <label class="field"><span class="field-label">L</span><input id="stock-l" class="input" type="number" min="0" step="1" required></label>
+            <label class="field"><span class="field-label">XL</span><input id="stock-xl" class="input" type="number" min="0" step="1" required></label>
+          </div>
+          <div class="modal-actions">
+            <button class="button button-secondary" type="button" data-close-modal="stock-modal">Cancel</button>
+            <button id="stock-submit" class="button button-primary" type="submit">Save Stock</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="qr-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title" aria-hidden="true" hidden>
+      <button class="modal-backdrop" type="button" data-close-modal="qr-modal" aria-label="Close tag QR"></button>
+      <div class="modal-content qr-modal-content">
+        <div class="modal-head no-print">
+          <div>
+            <h2 id="qr-modal-title">Printable Smart Tag</h2>
+            <p>Scan to open this product’s customer view.</p>
+          </div>
+          <button class="button button-secondary modal-close" type="button" data-close-modal="qr-modal" aria-label="Close">×</button>
+        </div>
+        <p id="qr-product-name" class="print-tag-name"></p>
+        <p id="qr-product-section" class="print-tag-location"></p>
+        <div class="qr-frame">
+          <img id="product-tag-qr" alt="QR code for this product's FitQueue smart tag">
+        </div>
+        <input id="qr-tag-url" class="input qr-tag-url" readonly aria-label="Smart tag URL">
+        <div class="modal-actions no-print">
+          <button class="button button-secondary" type="button" data-close-modal="qr-modal">Close</button>
+          <button id="print-tag" class="button button-primary" type="button">Print Tag</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script>
+      const sessionKey = 'fitqueue-user';
+      let managerUser = null;
+      try {
+        managerUser = JSON.parse(window.sessionStorage.getItem(sessionKey) || 'null');
+      } catch (error) {
+        window.sessionStorage.removeItem(sessionKey);
+      }
+
+      if (!managerUser || managerUser.role !== 'manager') {
+        window.location.replace('index.html');
+      } else {
+        const sizes = ['S', 'M', 'L', 'XL'];
+        const productsById = new Map();
+        let products = [];
+        let trialRequests = [];
+        let orders = [];
+        let categoryStockChart = null;
+        let activityChart = null;
+        let editingProduct = null;
+        let toastTimer;
+
+        document.querySelector('#manager-user').textContent = managerUser.name || managerUser.username;
+        document.querySelector('#logout').addEventListener('click', () => {
+          window.sessionStorage.removeItem(sessionKey);
+          window.location.replace('index.html');
+        });
+        const sidebarNav = document.querySelector('.sidebar-nav');
+        const dashboardLinks = [...sidebarNav.querySelectorAll('.sidebar-link')];
+
+        function setActiveDashboardLink(activeLink) {
+          dashboardLinks.forEach((item) => {
+            const active = item === activeLink;
+            item.classList.toggle('is-active', active);
+            if (active) {
+              item.setAttribute('aria-current', 'location');
+            } else {
+              item.removeAttribute('aria-current');
+            }
+          });
+        }
+
+        function syncDashboardNavigation() {
+          const currentLink = dashboardLinks.find((item) => item.hash === window.location.hash);
+          setActiveDashboardLink(currentLink || dashboardLinks[0]);
+        }
+
+        sidebarNav.addEventListener('click', (event) => {
+          const link = event.target.closest('.sidebar-link');
+          if (link) {
+            setActiveDashboardLink(link);
+          }
+        });
+        window.addEventListener('hashchange', syncDashboardNavigation);
+        syncDashboardNavigation();
+
+        function toast(message, type = 'success') {
+          const element = document.querySelector('#toast');
+          window.clearTimeout(toastTimer);
+          element.textContent = message;
+          element.className = `toast toast--${type}`;
+          element.hidden = false;
+          toastTimer = window.setTimeout(() => {
+            element.hidden = true;
+          }, 3500);
+        }
+
+        async function api(url, options = {}) {
+          const response = await fetch(url, {
+            ...options,
+            headers: {
+              'Content-Type': 'application/json',
+              ...(options.headers || {})
+            }
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok) {
+            throw new Error(result && result.error ? result.error : `Request failed (${response.status})`);
+          }
+          return result;
+        }
+
+        function money(amount) {
+          return new Intl.NumberFormat('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            maximumFractionDigits: 0
+          }).format(amount || 0);
+        }
+
+        function productFor(item) {
+          return productsById.get(String(item.productId).toUpperCase());
+        }
+
+        function lineAmount(item) {
+          if (Number.isFinite(item.lineTotal)) {
+            return item.lineTotal;
+          }
+          const product = productFor(item);
+          const unitPrice = Number.isFinite(item.unitPrice) ? item.unitPrice : product && product.price;
+          return (unitPrice || 0) * item.qty;
+        }
+
+        function orderAmount(order) {
+          return Number.isFinite(order.totalAmount)
+            ? order.totalAmount
+            : (order.items || []).reduce((sum, item) => sum + lineAmount(item), 0);
+        }
+
+        function textCell(text, className) {
+          const cell = document.createElement('td');
+          if (className) {
+            cell.className = className;
+          }
+          cell.textContent = text;
+          return cell;
+        }
+
+        function actionButton(label, className, action) {
+          const button = document.createElement('button');
+          button.className = className;
+          button.type = 'button';
+          button.textContent = label;
+          button.addEventListener('click', action);
+          return button;
+        }
+
+        function renderInventory() {
+          const body = document.querySelector('#inventory-body');
+          body.replaceChildren();
+          if (!products.length) {
+            const row = document.createElement('tr');
+            const cell = textCell('No products found.', 'text-muted');
+            cell.colSpan = 10;
+            row.append(cell);
+            body.append(row);
+            return;
+          }
+
+          products.forEach((product) => {
+            const row = document.createElement('tr');
+            const categoryCell = document.createElement('td');
+            categoryCell.className = 'category-cell';
+            const categoryBadge = document.createElement('span');
+            categoryBadge.className = 'badge badge--category';
+            categoryBadge.dataset.category = product.category;
+            categoryBadge.textContent = product.category;
+            categoryCell.append(categoryBadge);
+            row.append(
+              textCell(product.id),
+              textCell(product.name, 'table-primary'),
+              categoryCell,
+              textCell(product.section),
+              textCell(money(product.price))
+            );
+            sizes.forEach((size) => {
+              row.append(textCell(String(Number(product.sizes && product.sizes[size]) || 0), 'stock-inline'));
+            });
+
+            const actions = document.createElement('td');
+            const group = document.createElement('div');
+            group.className = 'table-actions';
+            group.append(
+              actionButton('Restock', 'button button-secondary button-small', () => openStockModal(product)),
+              actionButton('QR', 'button button-primary button-small', () => openQrModal(product))
+            );
+            actions.append(group);
+            row.append(actions);
+            body.append(row);
+          });
+        }
+
+        function renderOrders() {
+          const body = document.querySelector('#orders-body');
+          body.replaceChildren();
+          if (!orders.length) {
+            const row = document.createElement('tr');
+            const cell = textCell('No self-checkout orders yet.', 'text-muted');
+            cell.colSpan = 5;
+            row.append(cell);
+            body.append(row);
+            return;
+          }
+
+          orders.forEach((order) => {
+            const row = document.createElement('tr');
+            const code = document.createElement('strong');
+            code.className = 'table-primary';
+            code.textContent = order.exitPassCode;
+            const codeCell = document.createElement('td');
+            codeCell.append(code);
+
+            const itemsCell = document.createElement('td');
+            (order.items || []).forEach((item) => {
+              const product = productFor(item);
+              const name = item.productName || (product && product.name) || item.productId;
+              const line = document.createElement('span');
+              line.className = 'table-secondary';
+              line.textContent = `${name} · ${item.size} × ${item.qty}`;
+              itemsCell.append(line);
+            });
+
+            const verified = document.createElement('span');
+            verified.className = `badge ${order.verified ? 'badge--delivered' : 'badge--pending'}`;
+            verified.textContent = order.verified ? 'Verified' : 'Unverified';
+            row.append(
+              codeCell,
+              itemsCell,
+              textCell(money(orderAmount(order))),
+              textCell(order.paymentMethod || '—'),
+              (() => {
+                const cell = document.createElement('td');
+                cell.append(verified);
+                return cell;
+              })()
+            );
+            body.append(row);
+          });
+        }
+
+        function renderKpis() {
+          const unitCount = products.reduce((sum, product) => (
+            sum + Object.values(product.sizes || {}).reduce((subtotal, count) => subtotal + Number(count || 0), 0)
+          ), 0);
+          const activeCount = trialRequests.filter((request) => request.status !== 'Delivered').length;
+          const revenue = orders.reduce((sum, order) => sum + orderAmount(order), 0);
+          document.querySelector('#kpi-products').textContent = String(products.length);
+          document.querySelector('#kpi-stock').textContent = new Intl.NumberFormat('en-IN').format(unitCount);
+          document.querySelector('#kpi-trials').textContent = String(activeCount);
+          document.querySelector('#kpi-revenue').textContent = money(revenue);
+        }
+
+        function renderAnalytics() {
+          const analyticsError = document.querySelector('#analytics-error');
+          if (typeof window.Chart !== 'function') {
+            analyticsError.textContent = 'Store charts could not load. Check your connection and refresh the dashboard.';
+            analyticsError.hidden = false;
+            return;
+          }
+
+          analyticsError.hidden = true;
+          const categories = ['Shirt', 'Jeans', 'T-Shirt', 'Ethnic', 'Trousers', 'Jacket'];
+          const categoryUnits = categories.map((category) => products
+            .filter((product) => String(product.category).toLowerCase() === category.toLowerCase())
+            .reduce((sum, product) => sum + Object.values(product.sizes || {})
+              .reduce((subtotal, count) => subtotal + Number(count || 0), 0), 0));
+          const categoryColors = ['#44403c', '#57534e', '#78716c', '#a8a29e', '#c4a484', '#15803d'];
+
+          if (!categoryStockChart) {
+            categoryStockChart = new window.Chart(document.querySelector('#category-stock-chart'), {
+              type: 'bar',
+              data: {
+                labels: categories,
+                datasets: [{
+                  label: 'Available units',
+                  data: categoryUnits,
+                  backgroundColor: categoryColors,
+                  borderRadius: 7,
+                  borderSkipped: false,
+                  maxBarThickness: 44
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                  legend: { display: false },
+                  tooltip: {
+                    callbacks: {
+                      label: (context) => `${context.parsed.y} available units`
+                    }
+                  }
+                },
+                scales: {
+                  x: {
+                    grid: { display: false },
+                    border: { display: false }
+                  },
+                  y: {
+                    beginAtZero: true,
+                    ticks: { precision: 0 },
+                    grid: { color: 'rgba(120, 113, 108, 0.14)' },
+                    border: { display: false }
+                  }
+                }
+              }
+            });
+          } else {
+            categoryStockChart.data.datasets[0].data = categoryUnits;
+            categoryStockChart.update();
+          }
+
+          const activityLabels = [
+            'Self-checkout orders',
+            'Pending requests',
+            'On the way',
+            'Delivered',
+            'Other requests'
+          ];
+          const activityValues = [
+            orders.length,
+            trialRequests.filter((request) => request.status === 'Pending').length,
+            trialRequests.filter((request) => request.status === 'On the way').length,
+            trialRequests.filter((request) => request.status === 'Delivered').length,
+            trialRequests.filter((request) => !['Pending', 'On the way', 'Delivered'].includes(request.status)).length
+          ];
+
+          if (!activityChart) {
+            activityChart = new window.Chart(document.querySelector('#activity-chart'), {
+              type: 'doughnut',
+              data: {
+                labels: activityLabels,
+                datasets: [{
+                  data: activityValues,
+                  backgroundColor: ['#44403c', '#b45309', '#c4a484', '#15803d', '#a8a29e'],
+                  borderColor: '#ffffff',
+                  borderWidth: 3,
+                  hoverOffset: 8
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '66%',
+                plugins: {
+                  legend: {
+                    position: 'bottom',
+                    labels: {
+                      usePointStyle: true,
+                      pointStyle: 'circle',
+                      padding: 14,
+                      boxWidth: 8
+                    }
+                  },
+                  tooltip: {
+                    callbacks: {
+                      label: (context) => `${context.label}: ${context.parsed}`
+                    }
+                  }
+                }
+              }
+            });
+          } else {
+            activityChart.data.datasets[0].data = activityValues;
+            activityChart.update();
+          }
+        }
+
+        async function refreshDashboard() {
+          try {
+            const [productData, requestData, orderData] = await Promise.all([
+              api('/api/products'),
+              api('/api/trial-requests'),
+              api('/api/orders')
+            ]);
+            products = productData;
+            trialRequests = requestData;
+            orders = orderData;
+            productsById.clear();
+            products.forEach((product) => productsById.set(String(product.id).toUpperCase(), product));
+            renderKpis();
+            renderAnalytics();
+            renderInventory();
+            renderOrders();
+          } catch (error) {
+            toast(`Dashboard data could not be refreshed: ${error.message}`, 'error');
+          }
+        }
+
+        function openModal(id) {
+          const modal = document.getElementById(id);
+          modal.hidden = false;
+          modal.classList.add('is-open');
+          modal.setAttribute('aria-hidden', 'false');
+          const focusable = modal.querySelector('.modal-content input, .modal-content button');
+          if (focusable) {
+            focusable.focus();
+          }
+        }
+
+        function closeModal(id) {
+          const modal = document.getElementById(id);
+          modal.classList.remove('is-open');
+          modal.setAttribute('aria-hidden', 'true');
+          modal.hidden = true;
+        }
+
+        function openStockModal(product) {
+          editingProduct = product;
+          document.querySelector('#stock-product-name').textContent = `${product.name} · ${product.id}`;
+          sizes.forEach((size) => {
+            document.querySelector(`#stock-${size.toLowerCase()}`).value =
+              Number(product.sizes && product.sizes[size]) || 0;
+          });
+          openModal('stock-modal');
+        }
+
+        function openQrModal(product) {
+          const url = `${window.location.origin}/scan.html?id=${encodeURIComponent(product.id)}`;
+          document.querySelector('#qr-product-name').textContent = `${product.name} · ${product.id}`;
+          document.querySelector('#qr-product-section').textContent = product.section;
+          document.querySelector('#qr-tag-url').value = url;
+          document.querySelector('#product-tag-qr').src =
+            `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(url)}`;
+          openModal('qr-modal');
+        }
+
+        document.querySelectorAll('[data-close-modal]').forEach((button) => {
+          button.addEventListener('click', () => closeModal(button.dataset.closeModal));
+        });
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') {
+            closeModal('stock-modal');
+            closeModal('qr-modal');
+          }
+        });
+        document.querySelector('#print-tag').addEventListener('click', () => window.print());
+        document.querySelector('#refresh-dashboard').addEventListener('click', refreshDashboard);
+
+        document.querySelector('#stock-form').addEventListener('submit', async (event) => {
+          event.preventDefault();
+          if (!editingProduct) {
+            return;
+          }
+          const submit = document.querySelector('#stock-submit');
+          submit.disabled = true;
+          try {
+            const stock = {};
+            sizes.forEach((size) => {
+              stock[size] = Number(document.querySelector(`#stock-${size.toLowerCase()}`).value);
+            });
+            await api(`/api/products/${encodeURIComponent(editingProduct.id)}/stock`, {
+              method: 'PATCH',
+              body: JSON.stringify({ sizes: stock })
+            });
+            closeModal('stock-modal');
+            await refreshDashboard();
+            toast(`${editingProduct.name} stock updated.`);
+          } catch (error) {
+            toast(error.message, 'error');
+          } finally {
+            submit.disabled = false;
+          }
+        });
+
+        document.querySelector('#add-product-form').addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const submit = document.querySelector('#add-product-submit');
+          const fields = new FormData(form);
+          submit.disabled = true;
+          try {
+            await api('/api/products', {
+              method: 'POST',
+              body: JSON.stringify({
+                name: fields.get('name'),
+                category: fields.get('category'),
+                section: fields.get('section'),
+                price: Number(fields.get('price')),
+                sizes: {
+                  S: Number(fields.get('sizeS')),
+                  M: Number(fields.get('sizeM')),
+                  L: Number(fields.get('sizeL')),
+                  XL: Number(fields.get('sizeXL'))
+                }
+              })
+            });
+            form.reset();
+            await refreshDashboard();
+            toast('Product added to inventory.');
+          } catch (error) {
+            toast(error.message, 'error');
+          } finally {
+            submit.disabled = false;
+          }
+        });
+
+        refreshDashboard();
+      }
+    </script>
+  </body>
+</html>
